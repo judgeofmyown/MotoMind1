@@ -9,7 +9,7 @@ from collections import deque
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'root'
-socketio = SocketIO(app)
+socketio = SocketIO(app, async_mode='eventlet')
 
 SHORT_WINDOW_SIZE = 5
 MEDIUM_WINDOW_SIZE = 30
@@ -39,7 +39,7 @@ class NumpyQueue:
         idx = np.arange(self.ptr - n, self.ptr) # % maxlen
         return self.data[idx]
 
-WINDOW_QUEUE = NumpyQueue(LONG_WINDOW_SIZE, NUM_FEATURES) # reduce the size for quick development
+WINDOW_QUEUE = NumpyQueue(MEDIUM_WINDOW_SIZE, NUM_FEATURES) # reduce the size for quick development
 
 @app.route("/")
 def hello_worl():
@@ -48,7 +48,7 @@ def hello_worl():
 @socketio.on('connect')
 def on_connect():
     print("Client connected")
-    emit('server message', {'data': 'Welcome client!'}, broadcast=False)
+    emit('server_message', {'data': 'Welcome client!'}, broadcast=False)
 
 @app.route("/latest_telematics")
 def retrive_latest_data_json():
@@ -119,15 +119,22 @@ def backgroundMLtrigger():
                 std_arr[0] = medium_windowed_data[:-1].std(axis=0)
                 std_arr[std_arr == 0] = 1e-6
                 z_scores[0] = abs((data_1s_sample - mean_arr[0]) / std_arr[0])
+                # print("'''''''''''''''")
+                # print("''''''''''''''' zscores : ", z_scores)
 
                 Q1_arr = np.quantile(medium_windowed_data[:-1], 0.25, axis=0)
                 Q3_arr = np.quantile(medium_windowed_data[:-1], 0.75, axis=0)
                 IQR_arr = Q3_arr - Q1_arr
                 outlier_arr = (data_1s_sample < Q1_arr - 1.5*IQR_arr) | (data_1s_sample > Q3_arr + 1.5*IQR_arr) # boolean
+                # print("'''''''''''''''")
+                # print("''''''''''''''' iqr : ", outlier_arr)
 
                 complete_mean_arr = medium_windowed_data.mean(axis=0)
                 cov_matrix = np.cov(medium_windowed_data, rowvar=False)
-                inv_cov_matrix = np.linalg.inv(cov_matrix)
+                # eps = 1e6
+                # print("'''''''''''''''''' cov matrix", cov_matrix)
+                # inv_cov_matrix = np.linalg.inv(cov_matrix)
+                inv_cov_matrix = np.linalg.pinv(cov_matrix)
                 diff = medium_windowed_data - complete_mean_arr
                 MD = np.sqrt(np.sum(diff @ inv_cov_matrix * diff, axis=1))
                 sample_md_score = MD[-1]
@@ -138,10 +145,15 @@ def backgroundMLtrigger():
                 threshold_md2 = chi2.ppf(p, NUM_FEATURES)
                 threshold_md = np.sqrt(threshold_md2)
 
-                n_outliers = len(outlier_arr)
+                n_outliers = 0
+                for b in outlier_arr:
+                    if b:
+                        n_outliers+=1
+                
                 count_crosses_z_score_threshold=0
                 crossing_z_score = []
-                for i, zscore in enumerate(z_scores):
+                zs = z_scores[0]
+                for i, zscore in enumerate(zs):
                     if zscore >= 2:
                         count_crosses_z_score_threshold+=1
                         crossing_z_score.append(i)
@@ -161,10 +173,14 @@ def backgroundMLtrigger():
                     # run ML model
                     inputs = WINDOW_QUEUE.get_last(10)
                     # [1] trigger frontend for model predictions
+                    print("EMITTING start")
                     socketio.emit('server_message', {'data': 'faulty data infered, trigerring model.'})
+                    print("EMITTING end")
                     # [2] call model after step [1]
                     results = testMLmodel(inputs)
+                    print("EMITTING start")
                     socketio.emit('server_message', {'data': f"{results} , this is the output of the ML modle inference."})
+                    print("EMITTING end")
             else:
                 print(f"filling queue... {WINDOW_QUEUE.ptr}/{WINDOW_QUEUE.max_len}")
         except Exception as e:
@@ -172,7 +188,7 @@ def backgroundMLtrigger():
             import traceback
             traceback.print_exc()
         
-        time.sleep(1)
+        socketio.sleep(1)
 
 socketio.start_background_task(backgroundMLtrigger)
 
