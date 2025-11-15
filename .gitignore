@@ -1,0 +1,4 @@
+__pycache__/
+data/
+FaultAugBN.txt
+rca_test.py
