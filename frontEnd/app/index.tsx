@@ -3,8 +3,11 @@ import { ReactNode, useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TelemetryDashboard from "../components/TelemetryDashboard.js"
 import io, { Socket } from 'socket.io-client'
+import MessageWindow from "../components/MessageWindow.js"
+import LogWindow from "../components/LogWindow.js"
 
 const SERVER_URL = 'http://192.168.31.40:5000';
+const DEBUG = true
 
 export default function HomeScreen(): ReactNode {
   
@@ -16,6 +19,14 @@ export default function HomeScreen(): ReactNode {
   const [message, setMessage] = useState<Message[]>([])
   
   useEffect(() => {
+    if (DEBUG){
+      setMessage([
+      { data: "Sample log A" },
+      { data: "Sample log B" },
+      { data: "Sample log C" },
+      { data: "Sample log C" },
+      ])
+    }
     const s = io(SERVER_URL, {
       transports: ['websocket'],
       reconnection: true,
@@ -46,13 +57,10 @@ export default function HomeScreen(): ReactNode {
   }, []);
 
   return (
-    <SafeAreaView style={{flex: 1}}>
+    <SafeAreaView style={{flex: 1, flexDirection: "column", justifyContent: "center"}}>
       <TelemetryDashboard/>
-      <FlatList
-        data={message}
-        keyExtractor={(_, i) => i.toString()}
-        renderItem={({item}) => <Text>{item.data}</Text>}
-      />
+      <MessageWindow messages={message}/>
+      <LogWindow/>
     </SafeAreaView>
   );
 }

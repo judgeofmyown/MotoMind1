@@ -1,10 +1,12 @@
 import { Tabs } from "expo-router";
 import {Ionicons} from '@expo/vector-icons'
 import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+
 
 export default function RootLayout() {
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <StatusBar style="dark"/>
     <Tabs screenOptions={{ headerShown: false,
       tabBarActiveTintColor: "tomato",
@@ -38,7 +40,7 @@ export default function RootLayout() {
         }}
       />
     </Tabs>
-    </>
+    </GestureHandlerRootView>
     
   )
 }

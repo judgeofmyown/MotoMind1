@@ -73,8 +73,8 @@ const TelemetryDashboard = () => {
           <AnimatedCircularProgress
             size={220}
             width={20}
-            // fill={calcFill(data.avg_rpm, maxValues.rpm)}
-            fill={45}
+            fill={calcFill(data.avg_rpm, maxValues.rpm)}
+            // fill={45}
             tintColor={getColor("rpm", data.avg_rpm)}
             backgroundColor="#eee"
           />
@@ -88,8 +88,8 @@ const TelemetryDashboard = () => {
           <AnimatedCircularProgress
             size={160}
             width={16}
-            // fill={calcFill(data.avg_speed, maxValues.speed)}
-            fill={45}
+            fill={calcFill(data.avg_speed, maxValues.speed)}
+            // fill={45}
             tintColor={getColor("speed", data.avg_speed)}
             backgroundColor="#eee"
           />
@@ -103,8 +103,8 @@ const TelemetryDashboard = () => {
           <AnimatedCircularProgress
             size={120}
             width={12}
-            // fill={calcFill(data.throttle_mean, maxValues.throttle)}
-            fill={45}
+            fill={calcFill(data.throttle_mean, maxValues.throttle)}
+            // fill={45}
             tintColor={getColor("throttle", data.throttle_mean)}
             backgroundColor="#eee"
           />
@@ -118,8 +118,8 @@ const TelemetryDashboard = () => {
           <AnimatedCircularProgress
             size={80}
             width={10}
-            // fill={calcFill(data.coolant_temp, maxValues.coolant)}
-            fill={45}
+            fill={calcFill(data.coolant_temp, maxValues.coolant)}
+            // fill={45}
             tintColor={getColor("coolant", data.coolant_temp)}
             backgroundColor="#eee"
           />
@@ -157,18 +157,10 @@ const TelemetryDashboard = () => {
                 <Text style={[styles.legendText, { color: getColor("coolant", data.coolant_temp) }]}>
                 🧊 Coolant: {data.coolant_temp?.toFixed(0) ?? "--"} °C
                 </Text>
+                <Text style={[styles.legendText, { color: getColor("coolant", data.coolant_temp) }]}>
+                Fuel Efficieny: {data.fuel_efficieny?.toFixed(2) ?? "--"} 
+                </Text>
             </View>
-      </View>
-      
-
-      {/* ---- Bottom Info ---- */}
-      <View style={styles.bottomInfo}>
-        <Text style={styles.infoText}>
-          Fuel Efficiency: {data.fuel_efficieny?.toFixed(2) ?? "--"} km/l
-        </Text>
-        <Text style={styles.infoText}>
-          Anomalies: {data.anomalies ?? "--"}
-        </Text>
       </View>
     </ScrollView>
   );
